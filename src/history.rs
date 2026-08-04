@@ -1,15 +1,15 @@
-use std::collections::VecDeque;
+use std::{collections::VecDeque, sync::Arc};
 use tokio::sync::oneshot;
 use crate::Reader;
 
 pub enum ManagerRequest {
-    Add{content : String},
-    Retrieve {response_channel : oneshot::Sender<VecDeque<String>>},
+    Add{content : Arc<str>},
+    Retrieve {response_channel : oneshot::Sender<VecDeque<Arc<str>>>},
     Clean
 }
 
 pub struct HistoryManager {
-    history : VecDeque<String>,
+    history : VecDeque<Arc<str>>,
     requests : Reader<ManagerRequest>,
     max_size : usize
 }
@@ -24,18 +24,11 @@ impl HistoryManager {
         Self {history: VecDeque::new(), requests, max_size}
     }
 
-    #[inline(always)]
-    fn find_and_remove(&mut self, content: &str) {
-        if let Some(idx) = self.history.iter().position(|entry| entry == content) {
-            self.history.remove(idx);
-        }
-    }
 
     pub async fn start(&mut self) -> tokio::io::Result<()> {
         while let Some(req) = self.requests.recv().await {
             match req {
                 ManagerRequest::Add { content } => {
-                    self.find_and_remove(&content);
                     self.history.push_front(content);
                     if self.history.len() > self.max_size {
                         let _ = self.history.pop_back();

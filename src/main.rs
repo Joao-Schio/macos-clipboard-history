@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use tauri::{CustomMenuItem, SystemTray, SystemTrayMenu, SystemTrayEvent, Manager};
 
 
@@ -22,7 +24,7 @@ async fn set_item(content: String, state: tauri::State<'_, AppState>) -> Result<
     Ok(())
 }
 #[tauri::command]
-async fn get_history(state: tauri::State<'_, AppState>) -> Result<Vec<String>, String> {
+async fn get_history(state: tauri::State<'_, AppState>) -> Result<Vec<Arc<String>>, String> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     
     // Request history from the HistoryManager actor[cite: 8, 10]
